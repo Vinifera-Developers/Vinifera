@@ -64,6 +64,7 @@ New:
 - Allow all houses to build over non-wall overlays with `Insignificant=yes` (by Rampastring, ported from CnCNet ts-patches)
 - Allow human players to build over non-wall overlays with `Insignificant=no` and `AllowHumanBuildingPlacement=yes` (by Rampastring)
 - A spawner weapon now plays the weapon's `Report` sound (by Rampastring)
+- Add `DeathWeapon` to TechnoTypes to detonate a weapon when damage destroys the object (by Rampastring)
 
 Fixes:
 - Fix a bug where taking a screenshot at very high resolutions (such as 8K and above) could fail with a memory allocation error, freeze the game for several seconds, or leave an empty PNG file in the Screenshots folder. The PNG is now encoded incrementally in small bands, keeping memory use constant at any resolution (by ZivDero)
