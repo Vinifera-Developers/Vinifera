@@ -86,6 +86,7 @@ Fixes:
 - Fix a bug where healing units in AI teams would be preferred as team's leaders, causing attack scripts to be skipped (by JoyfulShush)
 - Healing units in AI teams now assume Area Guard stance and escort team members in attack scripts (by JoyfulShush)
 - Fix an exploit that allowed players to place buildings anywhere on the map (by Rampastring)
+- Fix a campaign AI construction stall when an MCV deploys away from the the first Construction Yard base node cell (by Rampastring)
 
 :::
 

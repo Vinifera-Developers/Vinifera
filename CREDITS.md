@@ -319,6 +319,7 @@ This page lists all the individual contributions to the project by their author.
   - Fix a bug where the game could go out of sync when a rocket was spawned.
   - Fix a bug where rockets could be invincible to anti-air weapons.
   - Fix an exploit that allowed players to place buildings anywhere on the map.
+  - Fix a campaign AI construction stall when an MCV deploys away from the the first Construction Yard base node cell.
 - **secsome**:
   - Add support for up to 32767 waypoints to be used in scenarios.
 - **Starkku**:
