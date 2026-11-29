@@ -329,6 +329,7 @@ This page lists all the individual contributions to the project by their author.
   - Port gap generator logic from Red Alert 1.
   - Armed building weapon, stealth generator, sensor array, and gap generator ranges are now displayed during building placement and when a building is selected.
   - Fix a multiplayer desync caused by drawing aircraft shadows.
+  - Fix loading screen progress bar alignment.
 - **secsome**:
   - Add support for up to 32767 waypoints to be used in scenarios.
 - **Starkku**:
