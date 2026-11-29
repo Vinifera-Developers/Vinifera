@@ -147,3 +147,4 @@ This page lists all vanilla bugs fixed by Vinifera.
 - Fix a bug where healing units in AI teams would be preferred as team's leaders, causing attack scripts to be skipped.
 - Fix an exploit that allowed players to place buildings anywhere on the map.
 - Fix a campaign AI construction stall when an MCV deploys away from the the first Construction Yard base node cell.
+- Fix a multiplayer desync caused by drawing aircraft shadows.
