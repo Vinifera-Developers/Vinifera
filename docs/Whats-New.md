@@ -53,7 +53,7 @@ This page lists the history of changes across stable Vinifera releases and also 
 
 ## Changelog
 
-### 1.0.0.2
+### 1.1.0.0
 
 :::{dropdown} Click to show
 
