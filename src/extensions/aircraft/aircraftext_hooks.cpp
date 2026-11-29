@@ -18,6 +18,7 @@
 #include "aircrafttypeext.h"
 #include "asserthandler.h"
 #include "building.h"
+#include "cell.h"
 #include "extension.h"
 #include "hooker.h"
 #include "house.h"
@@ -25,6 +26,8 @@
 #include "object.h"
 #include "rules.h"
 #include "syringe.h"
+#include "tactical.h"
+#include "tibsun_functions.h"
 #include "tibsun_globals.h"
 #include "team.h"
 #include "technotype.h"
@@ -54,6 +57,7 @@ public:
     LONG STDMETHODCALLTYPE _Landing_Altitude_Thunk();
     RadioMessageType _Receive_Message(RadioClass * from, RadioMessageType message, long& param);    
     bool _Do_MISSION_MOVE_Apply_QMove();
+    void _Draw_Shadow(Point2D shadow, const Rect& cliprect) const;
 };
 
 
@@ -1005,6 +1009,94 @@ DEFINE_HOOK(0x0040E565, _Aircraft_Class_Look_Sight_Range_Patch, 6)
 
 
 /**
+ *  The native voxel renderer asks the object for height and depth during a blit.
+ *  Supply the shadow's values for the duration of this aircraft's draw.
+ */
+namespace
+{
+struct AircraftShadowContext {
+    const AircraftClass* Aircraft;
+    int HeightAGL;
+    int ZAdjustment;
+    const AircraftShadowContext* Previous;
+
+    static thread_local const AircraftShadowContext* Current;
+
+    AircraftShadowContext(const AircraftClass* aircraft, int height, int z_adjustment) :
+        Aircraft(aircraft), HeightAGL(height), ZAdjustment(z_adjustment), Previous(Current)
+    {
+        Current = this;
+    }
+
+    ~AircraftShadowContext()
+    {
+        Current = Previous;
+    }
+
+    AircraftShadowContext(const AircraftShadowContext&) = delete;
+    AircraftShadowContext& operator=(const AircraftShadowContext&) = delete;
+};
+
+thread_local const AircraftShadowContext* AircraftShadowContext::Current = nullptr;
+
+int __fastcall Aircraft_Shadow_Z_Adjustment(const TechnoClass* techno, void*)
+{
+    const auto context = AircraftShadowContext::Current;
+    return context && context->Aircraft == techno ? context->ZAdjustment : techno->Get_Z_Adjustment();
+}
+
+int __fastcall Aircraft_Shadow_Height_AGL(const FootClass* foot, void*)
+{
+    const auto context = AircraftShadowContext::Current;
+    return context && context->Aircraft == foot ? context->HeightAGL : foot->HeightAGL;
+}
+} // namespace
+
+
+/**
+ *  Project the shadow onto the ground or bridge deck. Setting HeightAGL here
+ *  would mark the aircraft up and down on the map during a client-local draw.
+ *
+ *  @author: Rampastring
+ */
+void AircraftClassExt::_Draw_Shadow(Point2D shadow, const Rect& cliprect) const
+{
+    const CellClass& cell = Map[Get_Coord()];
+    int shadow_height = 0;
+    // HeightAGL is relative to the deck when the aircraft is on a bridge.
+    if (HeightAGL >= (IsOnBridge ? 0 : BRIDGE_LEPTON_HEIGHT) && cell.IsUnderBridge
+        && cell.Adjacent_Cell(cell.IsBridgeEastWest ? FACING_N : FACING_W).IsUnderBridge) {
+        shadow_height = BRIDGE_LEPTON_HEIGHT;
+        shadow.Y -= Tactical::Z_Lepton_To_Pixel(shadow_height);
+    }
+
+    // Replace just the absolute-height term in the aircraft's native depth.
+    const int shadow_z = Map.Get_Height_GL(PositionCoord) + (IsOnBridge ? BRIDGE_LEPTON_HEIGHT : 0) + shadow_height;
+    const int z_adjustment = Get_Z_Adjustment() + Tactical::Z_Lepton_To_Pixel(Get_Height())
+        - Tactical::Z_Lepton_To_Pixel(shadow_z);
+
+    int key = 0;
+    const Matrix3D matrix = Get_Voxel_Draw_Matrix() * Locomotion->Shadow_Matrix(&key);
+    const AircraftShadowContext context(this, shadow_height, z_adjustment);
+    Draw_Voxel_Shadow(Class->Voxel, 0, key, &Class->ShadowVoxelIndex, cliprect, shadow, matrix, true);
+}
+
+
+DEFINE_HOOK(0x00408CE7, _AircraftClass_Draw_It_Shadow_Patch, 8)
+{
+    GET(AircraftClassExt*, this_ptr, EBP);
+    GET_STACK(const Rect*, cliprect, 0xD8);
+    GET_STACK(Point2D, shadow, 0x20);
+    GET_STACK(Point2D, drawpoint, 0x18);
+
+    this_ptr->_Draw_Shadow(shadow, *cliprect);
+    // The skipped block also registers the aircraft for mouse selection.
+    TacticalMap->Add_To_Selectables(this_ptr, drawpoint);
+    return 0x00408E6E;
+}
+
+
+/**
  *  Main function for patching the hooks.
  */
 void AircraftClassExtension_Hooks()
@@ -1028,4 +1120,12 @@ void AircraftClassExtension_Hooks()
     Patch_Jump(0x0040B7E0, &AircraftClassExt::_What_Action);
     Patch_Jump(0x0040EDD0, &AircraftClassExt::_Landing_Altitude_Thunk);
     Patch_Jump(0x0040C8A0, &AircraftClassExt::_Receive_Message);
+
+    // Replace each six-byte virtual call with a five-byte direct call and a NOP.
+    Patch_Call(0x00635F2E, &Aircraft_Shadow_Z_Adjustment); // Uncached shadow blit.
+    Patch_Byte(0x00635F33, 0x90);
+    Patch_Call(0x0063622E, &Aircraft_Shadow_Z_Adjustment); // Cached voxel blit.
+    Patch_Byte(0x00636233, 0x90);
+    Patch_Call(0x005063FC, &Aircraft_Shadow_Height_AGL);   // Base locomotor shadow offset.
+    Patch_Byte(0x00506401, 0x90);
 }

@@ -94,6 +94,7 @@ Fixes:
 - Fix an exploit that allowed players to place buildings anywhere on the map (by Rampastring)
 - Fix a campaign AI construction stall when an MCV deploys away from the the first Construction Yard base node cell (by Rampastring)
 - A secondary-slot spawner weapon now uses its own burst settings instead of the unit's primary weapon's burst settings (by Rampastring)
+- Fix a multiplayer desync caused by drawing aircraft shadows (by Rampastring, 11EJDE11)
 
 :::
 
