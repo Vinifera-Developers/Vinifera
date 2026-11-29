@@ -24,7 +24,8 @@
 HouseTypeClassExtension::HouseTypeClassExtension(const HouseTypeClass *this_ptr) :
     AbstractTypeClassExtension(this_ptr),    
     IsCanEarnBounty(true),
-    CashBountyReward(-1)
+    CashBountyReward(-1), 
+    IsNegativeBounty(false)
 {
     HouseTypeExtensions.Add(this);
 }
@@ -145,6 +146,7 @@ bool HouseTypeClassExtension::Read_INI(CCINIClass &ini)
 
     IsCanEarnBounty = ini.Get_Bool(ini_name, "CanEarnBounty", IsCanEarnBounty);
     CashBountyReward = ini.Get_Float(ini_name, "CashBountyReward", CashBountyReward);
+    IsNegativeBounty = ini.Get_Bool(ini_name, "NegativeBounty", IsNegativeBounty);
 
     IsInitialized = true;
     

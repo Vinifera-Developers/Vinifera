@@ -125,7 +125,7 @@ public:
     void _Look(bool incremental, bool dontmap);
     bool _Is_Allowed_To_Recloak();
     int _Value(void) const;
-    int Get_Cash_Bounty(TechnoClass * source);
+    int Get_Cash_Bounty(HouseClass * house);
 };
 
 
@@ -160,13 +160,17 @@ static bool Is_Unit_Dying(TechnoClassExt* this_ptr)
  *
  * @author: JoyfulShush
  */
-int TechnoClassExt::Get_Cash_Bounty(TechnoClass* source)
-{
-    if (source == nullptr) {
+int TechnoClassExt::Get_Cash_Bounty(HouseClass* source_house)
+{   
+    if (source_house == House) {
         return 0;
     }
-    
-    auto source_house_ext = Extension::Fetch(source->House->Class);
+
+    if (source_house->Is_Player_Control() && House->Is_Player_Control()) {
+        return 0;
+    }
+
+    auto source_house_ext = Extension::Fetch(source_house->Class);
 
     if (!source_house_ext->IsCanEarnBounty) {
         return 0;
@@ -1459,10 +1463,23 @@ void TechnoClassExt::_Record_The_Kill(TechnoClass* source)
          *  Add up the score for killing this unit
          */
         source->House->PointTotal += points; 
-        
-        int cash_bounty = Get_Cash_Bounty(source);
+    }
+
+    if (source) {
+        // If the house is not the player's house but it is controlled by the player,
+        // then assign the bounty logic to the player's house instead
+        HouseClass* house = source->House;
+        if (house != PlayerPtr && house->Is_Player_Control()) {
+            house = PlayerPtr;
+        }
+
+        int cash_bounty = Get_Cash_Bounty(house);
         if (cash_bounty > 0) {
-            source->House->Refund_Money(cash_bounty);
+            if (Extension::Fetch(House->Class)->IsNegativeBounty) {
+                house->Spend_Money(cash_bounty);
+            } else {
+                house->Refund_Money(cash_bounty);            
+            }
         }
     }
 
