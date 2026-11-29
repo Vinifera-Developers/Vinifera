@@ -318,6 +318,7 @@ This page lists all the individual contributions to the project by their author.
   - Fix a bug where AITrigger team creation happened for human players in multiplayer if enabled through a trigger, leading to desyncs due to team recruitment depending on local unit control group state.
   - Fix a bug where the game could go out of sync when a rocket was spawned.
   - Fix a bug where rockets could be invincible to anti-air weapons.
+  - Fix an exploit that allowed players to place buildings anywhere on the map.
 - **secsome**:
   - Add support for up to 32767 waypoints to be used in scenarios.
 - **Starkku**:

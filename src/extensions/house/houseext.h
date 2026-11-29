@@ -59,6 +59,7 @@ public:
     ProdFailType Begin_Production(RTTIType type, int id, bool resume, ProductionFlags flags);
     ProdFailType Abandon_Production(RTTIType type, int id, ProductionFlags flags);
     bool Place_Object(RTTIType type, Cell const& cell, ProductionFlags flags);
+    bool Can_Build_Off(const BuildingClass& base) const;
     void Update_Factories(RTTIType rtti, ProductionFlags flags);
     TechnoTypeClass const* Suggest_New_Object(RTTIType objecttype, ProductionFlags flags) const;
 
@@ -130,4 +131,7 @@ public:
      *  Is this house an observer?
      */
     bool IsObserver;
+
+private:
+    bool Passes_Building_Proximity_Check(const BuildingTypeClass& type, const Cell& origin) const;
 };
