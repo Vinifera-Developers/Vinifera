@@ -720,6 +720,19 @@ GapRadiusInCells=10
 Powered=yes
 ```
 
+### Range Indicators
+
+Selecting one of your armed buildings shows its primary weapon range in your house color. If the building's `GuardRange` is lower than its weapon range, the `GuardRange` is displayed instead. The range indicator also appears when placing down armed buildings.
+
+With `HasRadialIndicator=yes`, a selected gap generator shows its `GapRadiusInCells` in `RadialColor`. Vanilla stealth generator and sensor array range indicators retain their functionality, and also display their range during placement.
+
+Range indicators are enabled by default. To disable them, excluding the game's original stealth generator and sensor array selection rings, set the following in `RULES.INI`:
+
+```ini
+[AudioVisual]
+ShowRangeIndicators=no
+```
+
 ### DeathWeapon
 
 Set `DeathWeapon` on an infantry, vehicle, aircraft, or building type to detonate a weapon once when damage destroys it. The weapon detonates at the object's center, including its current altitude, and uses the dying object as the damage source. Its `Report` plays at the same position. The object's usual death effects, including `Explodes=yes`, still run.

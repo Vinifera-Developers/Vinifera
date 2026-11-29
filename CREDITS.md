@@ -325,6 +325,7 @@ This page lists all the individual contributions to the project by their author.
   - A secondary-slot spawner weapon now uses its own burst settings instead of the unit's primary weapon's burst settings.
   - Add `DeathWeapon` to TechnoTypes.
   - Port gap generator logic from Red Alert 1.
+  - Armed building weapon, stealth generator, sensor array, and gap generator ranges are now displayed during building placement and when a building is selected.
 - **secsome**:
   - Add support for up to 32767 waypoints to be used in scenarios.
 - **Starkku**:
