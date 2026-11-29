@@ -68,7 +68,7 @@ New:
 - Port gap generator logic from Red Alert 1 (by Rampastring)
 - Armed building weapon, stealth generator, sensor array, and gap generator ranges are now displayed during building placement and when a building is selected (by Rampastring)
 
-Fixes:
+Vinifera fixes:
 - Fix a bug where taking a screenshot at very high resolutions (such as 8K and above) could fail with a memory allocation error, freeze the game for several seconds, or leave an empty PNG file in the Screenshots folder. The PNG is now encoded incrementally in small bands, keeping memory use constant at any resolution (by ZivDero)
 - Fix a bug where screenshots captured a wrongly offset and scaled region of the screen when the game window size did not match the render resolution, or when running in windowed mode with the window away from the top-left corner of the screen. Screenshots now always capture the full frame at the render resolution (by ZivDero)
 - Fix a bug where the EVA voiceover on the campaign mission selection screen was played through the UI audio group, so it was attenuated by the sound effect volume on top of the speech volume, and was silent entirely when the sound effect volume was zero. It now follows the speech volume only, like the rest of EVA's lines (by ZivDero)
@@ -81,19 +81,22 @@ Fixes:
 - Fix alternative war factory selection not respecting the `Naval=` key (by Rampastring)
 - Fix crash when loading a game when a game object's or animation's graphics are present in side-specific MIX file (by Rampastring)
 - Fix game exiting with a "The legacy version of HouseClass::Fetch_Factory has been called" error when a spectator selected a factory building (by Rampastring)
+- Fix a bug where the game could go out of sync when a rocket was spawned (by Rampastring)
+- Fix a bug where rockets could be invincible to anti-air weapons (by Rampastring)
+- A secondary-slot spawner weapon now uses its own burst settings instead of the unit's primary weapon's burst settings (by Rampastring)
+- Fix the default singleplayer and multiplayer loading progress bars appearing six pixels too high (by Rampastring)
+
+Vanilla fixes:
 - Fix a bug where an AI house could get stuck trying to build base nodes after being interrupted by a friendly immovable object (by JoyfulShush)
 - Fix a bug where a theme with `Repeat=yes` blocked the "Play Music Theme" trigger action (by ZivDero)
 - Fix a bug where music stopped for the rest of the mission once `[Basic]Theme=` had played through (by ZivDero)
 - Fix a bug where CollateralDamageCoefficient would be reset if an object's section is specified on the map file (by JoyfulShush)
 - Fix a bug where AITrigger team creation happened for human players in multiplayer if enabled through a trigger, leading to desyncs due to team recruitment depending on local unit control group state (by Rampastring)
 - Fix a bug where Carryalls became immune to weapons when sitting on the ground while holding a unit and being ignored by AI (by JoyfulShush)
-- Fix a bug where the game could go out of sync when a rocket was spawned (by Rampastring)
-- Fix a bug where rockets could be invincible to anti-air weapons (by Rampastring)
 - Fix a bug where healing units in AI teams would be preferred as team's leaders, causing attack scripts to be skipped (by JoyfulShush)
 - Healing units in AI teams now assume Area Guard stance and escort team members in attack scripts (by JoyfulShush)
 - Fix an exploit that allowed players to place buildings anywhere on the map (by Rampastring)
 - Fix a campaign AI construction stall when an MCV deploys away from the the first Construction Yard base node cell (by Rampastring)
-- A secondary-slot spawner weapon now uses its own burst settings instead of the unit's primary weapon's burst settings (by Rampastring)
 - Fix a multiplayer desync caused by drawing aircraft shadows (by Rampastring, 11EJDE11)
 
 :::
