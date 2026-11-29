@@ -54,6 +54,10 @@
 #include "weapontypeext.h"
 #include "wwcrc.h"
 
+#include <algorithm>
+#include <cmath>
+#include <limits>
+
 
 /**
  *  Class constructor.
@@ -94,6 +98,7 @@ RulesClassExtension::RulesClassExtension(const RulesClass* this_ptr) :
     SelfHealingStep(1),
     IsBeachIsCrush(false),
     BuildingFlameSpawnBlockFrames(0),
+    GapRegenInterval(6 * TICKS_PER_SECOND),
     IronCurtainDuration(675),
     IronCurtainRechargeTime(9900),
     IronCurtainFlashRate(8),
@@ -265,6 +270,7 @@ void RulesClassExtension::Object_CRC(CRCEngine &crc) const
     crc(AINavalYardAdjacency);
     crc(IsAIRepairBaseNodes);
     crc(BuildingFlameSpawnBlockFrames);
+    crc(GapRegenInterval);
     crc(IronCurtainDuration);
     crc(IronCurtainRechargeTime);
     crc(IronCurtains.Count());
@@ -712,6 +718,12 @@ bool RulesClassExtension::General(CCINIClass &ini)
     SelfHealingCap = ini.Get_Float(GENERAL, "SelfHealCap", SelfHealingCap);
     SelfHealingRate = ini.Get_Float(GENERAL, "SelfHealRate", SelfHealingRate);
     SelfHealingStep = ini.Get_Int(GENERAL, "SelfHealStep", SelfHealingStep);
+    if (ini.Is_Present(GENERAL, "GapRegenInterval")) {
+        const double minutes = ini.Get_Float(GENERAL, "GapRegenInterval");
+        if (std::isfinite(minutes)) {
+            GapRegenInterval = static_cast<int>(std::clamp(minutes * TICKS_PER_MINUTE, 1.0, double(std::numeric_limits<int>::max())));
+        }
+    }
     PausedRepairsFrame = ini.Get_Int(GENERAL, "PausedRepairsFrame", PausedRepairsFrame);
     EscortRange = ini.Get_Lepton(GENERAL, "EscortRange", EscortRange);
     AbandonTargetEscortRange = ini.Get_Lepton(GENERAL, "AbandonTargetEscortRange", AbandonTargetEscortRange);

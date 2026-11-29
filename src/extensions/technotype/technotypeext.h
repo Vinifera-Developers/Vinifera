@@ -422,6 +422,11 @@ public:
     int EliteSightRange;
 
     /**
+     *  Radius in cells to reshroud for enemies. Zero disables gap generation.
+     */
+    int GapRadiusInCells;
+
+    /**
      *  Weapon to detonate when damage destroys this object.
      */
     const WeaponTypeClass* DeathWeapon;

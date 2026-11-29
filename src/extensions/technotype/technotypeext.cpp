@@ -36,6 +36,8 @@
 #include "vinifera_saveload.h"
 #include "vinifera_util.h"
 
+#include <algorithm>
+
 
 /**
  *  Class constructor.
@@ -113,6 +115,7 @@ TechnoTypeClassExtension::TechnoTypeClassExtension(const TechnoTypeClass *this_p
     ScrapExplosion(),
     VeteranSightRange(-1),
     EliteSightRange(-1),
+    GapRadiusInCells(0),
     DeathWeapon(nullptr)
 {
 }
@@ -282,6 +285,7 @@ void TechnoTypeClassExtension::Object_CRC(CRCEngine &crc) const
     crc(AbandonTargetEscortRange);
     crc(VeteranSightRange);
     crc(EliteSightRange);
+    crc(GapRadiusInCells);
     crc(DeathWeapon ? DeathWeapon->Fetch_Heap_ID() : -1);
 }
 
@@ -439,6 +443,7 @@ bool TechnoTypeClassExtension::Read_INI(CCINIClass &ini)
 
     VeteranSightRange = ini.Get_Int(ini_name, "VeteranSight", VeteranSightRange);
     EliteSightRange = ini.Get_Int(ini_name, "EliteSight", EliteSightRange);
+    GapRadiusInCells = std::clamp(ini.Get_Int(ini_name, "GapRadiusInCells", GapRadiusInCells), 0, MAP_CELL_W + MAP_CELL_H);
 
     if (!IsInitialized) {
         if (This()->RTTI == RTTI_INFANTRYTYPE) {

@@ -703,6 +703,23 @@ Vanilla actions are always present implicitly, but their properties **can** be o
 
 ## Technos
 
+### Gap Generators
+
+Set `GapRadiusInCells` a TechnoType to periodically cover a circular area with shroud for enemy players. The radius defaults to zero. The generator's owner, allies, and observers keep their view, as well as enemies within the gap radius.
+
+EMP disables the gap generator. A building also stops generating shroud during construction, while selling, or when switched off. A building with `Powered=yes` requires sufficient house power. Cells already shrouded stay that way until explored again.
+
+In `RULES.INI`, `GapRegenInterval` sets the time between pulses in minutes of game time. The default is 0.1 minutes (90 frames, or six game seconds).
+
+```ini
+[General]
+GapRegenInterval=0.1
+
+[SOMEBUILDING]
+GapRadiusInCells=10
+Powered=yes
+```
+
 ### DeathWeapon
 
 Set `DeathWeapon` on an infantry, vehicle, aircraft, or building type to detonate a weapon once when damage destroys it. The weapon detonates at the object's center, including its current altitude, and uses the dying object as the damage source. Its `Report` plays at the same position. The object's usual death effects, including `Explodes=yes`, still run.
