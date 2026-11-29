@@ -441,7 +441,7 @@ BuildOffAlly=yes                   ; boolean, can players build their own struct
 
 [SOMEBUILDING]                     ; BuildingType
 EligibleForAllyBuilding=<boolean>  ; Is this building eligible for proximity checks by players who are its owner's allies?
-                                   ; For buildings with ConstructionYard=yes this defaults to yes, otherwise it defaults to no.
+                                   ; Requires BaseNormal=yes. Defaults to yes for ConstructionYard=yes, otherwise no.
 ```
 
 ## AI Repair Base Nodes
