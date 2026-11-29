@@ -36,6 +36,9 @@ DEFINE_HOOK(0x0058D120, _OverlayTypeClass_Constructor_Patch, 7)
         goto original_code;
     }
 
+    // Like ts-patches, overlay types default to Insignificant=no.
+    this_ptr->IsInsignificant = false;
+
     /**
      *  Create an extended class instance.
      */

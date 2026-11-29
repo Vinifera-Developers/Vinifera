@@ -340,6 +340,23 @@ When an infantry with `Mechanic=yes` and `OmniHealer=yes` is selected and the mo
 
 ## Overlays
 
+### Building placement over overlays
+
+Ordinary overlays block construction by default. Set these keys on a non-wall overlay type in `RULES.INI` to choose who can build over it. Both default to `no`.
+
+| `Insignificant` | `AllowHumanBuildingPlacement` | Who can build over the overlay |
+| --------------- | ----------------------------- | ------------------------------ |
+| `no`            | `no`                          | Neither humans nor AI          |
+| `yes`           | Either                        | Humans and AI                  |
+| `no`            | `yes`                         | Humans only                    |
+
+The usual terrain, occupancy, and adjacency rules still apply. Walls retain their special placement rules for gates and towers.
+
+```ini
+[SOMEOVERLAY]
+AllowHumanBuildingPlacement=yes
+```
+
 ### WaterTunnel
 
 - If the cell the overlay is on has the `Tunnel` LandType, the `WaterTunnel` key turns this tile water-passable.

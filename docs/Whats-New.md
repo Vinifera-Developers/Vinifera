@@ -61,6 +61,8 @@ New:
 - Screenshots now display an on-screen confirmation with the saved filename, or an error message if the screenshot could not be written (by ZivDero)
 - Introduce -4 as a possible argument meaning "any human player" for the "Entered By" event (by Rampastring)
 - Add support for loading OwnerDraw (Options Menu) graphics from side-specific MIX files (by Rampastring)
+- Allow all houses to build over non-wall overlays with `Insignificant=yes` (by Rampastring, ported from CnCNet ts-patches)
+- Allow human players to build over non-wall overlays with `Insignificant=no` and `AllowHumanBuildingPlacement=yes` (by Rampastring)
 
 Fixes:
 - Fix a bug where taking a screenshot at very high resolutions (such as 8K and above) could fail with a memory allocation error, freeze the game for several seconds, or leave an empty PNG file in the Screenshots folder. The PNG is now encoded incrementally in small bands, keeping memory use constant at any resolution (by ZivDero)
