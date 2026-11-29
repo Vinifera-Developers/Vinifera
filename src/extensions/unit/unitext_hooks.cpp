@@ -12,6 +12,7 @@
 #include "unitext_hooks.h"
 
 #include "asserthandler.h"
+#include "building.h"
 #include "ccini.h"
 #include "debughandler.h"
 #include "extension.h"
@@ -1657,6 +1658,10 @@ void UnitClassExt::_Read_INI(CCINIClass& ini)
 
 /**
  *  Patches UnitClass::Try_To_Deploy at the very end of the process, after the new building to be deployed into has been created.
+ *
+ *  When deploying a Construction Yard, record the deployed Construction Yard's origin so the AI can advance to the next node.
+ *
+ *  PersistTagsOnAIDeploy controls tag transfer after deployment.
  *  Typically, the unit is first stunned, which removes all associations it has with the game. If the unit belongs to an AI house,
  *  then this includes the unit's tag; otherwise, the tag persists. Then, the unit is checked for a tag to be assigned to the new building.
  *  This behavior causes AI units to lose the tag before they can attach it to the building.
@@ -1664,14 +1669,21 @@ void UnitClassExt::_Read_INI(CCINIClass& ini)
  *  This swaps the order of operations: first, check the tag and assign it to the new building, and only then stun the unit,
  *  removing the tag from it. Once done, jump to the next statement.
  * 
- *  Only applies if the new PersistTagsOnAIDeploy key is set, for backwards compatibility.
- * 
- *  @author: JoyfulShush
+ *  @author: JoyfulShush, Rampastring
  */
-DEFINE_HOOK(0x00651122, Unit_Class_Try_To_Deploy_AI_Persist_Tag_Patch, 10)
+DEFINE_HOOK(0x00651122, _UnitClass_Try_To_Deploy_AI_Base_Node_And_Persist_Tag_Patch, 10)
 {
     GET(UnitClass*, this_ptr, ESI);
-    GET(ObjectClass*, new_building, EDI);
+    GET(BuildingClass*, new_building, EDI);
+
+    HouseClass* house = this_ptr->House;
+    if (Session.Type == GAME_NORMAL && !house->Is_Human_Player() &&
+        Rule->BuildConst.Is_Present(new_building->Class) && house->Base.Nodes.Count() > 0) {
+        BaseNodeClass& node = house->Base.Nodes[0];
+        if (node.Type == new_building->Class->HeapID && !house->Base.Is_Built(0)) {
+            node.CellID = new_building->PositionCell;
+        }
+    }
 
     if (!RuleExtension->PersistTagsOnAIDeploy) {
         return 0;

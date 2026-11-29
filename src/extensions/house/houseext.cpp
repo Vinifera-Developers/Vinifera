@@ -13,7 +13,9 @@
 
 #include "battleui.h"
 #include "building.h"
+#include "buildingtypeext.h"
 #include "ccini.h"
+#include "cell.h"
 #include "debughandler.h"
 #include "extension.h"
 #include "factory.h"
@@ -26,6 +28,7 @@
 #include "rulesext.h"
 #include "saveload.h"
 #include "session.h"
+#include "sessionext.h"
 #include "storageext.h"
 #include "team.h"
 #include "teamtype.h"
@@ -576,6 +579,73 @@ ProdFailType HouseClassExtension::Abandon_Production(RTTIType type, int id, Prod
 }
 
 
+bool HouseClassExtension::Can_Build_Off(const BuildingClass& base) const
+{
+    if (!base.Class->IsBase) {
+        return false;
+    }
+
+    const HouseClass* house = This_Const();
+
+    /**
+     *  If the build-off-ally option is enabled, ensure the building is
+     *  owned by an ally house and is eligible for adjacent building before
+     *  passing the check.
+     *
+     *  #NOTE: This feature is only available for multiplayer games.
+     */
+    return base.House == house ||
+        (Session.Type != GAME_NORMAL && SessionExtension && SessionExtension->ExtOptions.IsBuildOffAlly &&
+         base.House->Is_Ally(house) && Extension::Fetch(base.Class)->IsEligibleForAllyBuilding);
+}
+
+
+/**
+ *  Recheck adjacency for the house placing the building. The display's native
+ *  proximity check only runs for the local player.
+ */
+bool HouseClassExtension::Passes_Building_Proximity_Check(const BuildingTypeClass& type, const Cell& origin) const
+{
+    if (!Map.In_Radar(origin)) {
+        return false;
+    }
+
+    // Unlimbo validates an upgrade against its host, even when the host is isolated.
+    if (!type.IsWall && !type.PowersUpBuilding.empty()) {
+        return true;
+    }
+
+    const int right = origin.X + type.Width();
+    const int bottom = origin.Y + type.Height();
+    const int radius = std::clamp(type.Adjacent, -1, std::max(MAP_CELL_W, MAP_CELL_H)) + 1;
+    const int xmin = std::max(0, origin.X - radius);
+    const int ymin = std::max(0, origin.Y - radius);
+    const int xmax = std::min(MAP_CELL_W, right + radius);
+    const int ymax = std::min(MAP_CELL_H, bottom + radius);
+
+    for (int x = xmin; x < xmax; ++x) {
+        for (int y = ymin; y < ymax; ++y) {
+            if (x >= origin.X && x < right && y >= origin.Y && y < bottom) {
+                continue;
+            }
+
+            const CellClass& cell = Map[Cell(x, y)];
+            if (&cell == &BlubCell) {
+                continue;
+            }
+            if (type.IsWall && cell.Owner == This_Const()->HeapID) {
+                return true;
+            }
+            const BuildingClass* base = cell.Cell_Building();
+            if (base && Can_Build_Off(*base)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+
 /**
  *  Extended replacement of HouseClass::Place_Object.
  *
@@ -658,18 +728,17 @@ bool HouseClassExtension::Place_Object(RTTIType type, Cell const& cell, Producti
                     }
                 }
 
-            } else {
+            } else if (tech->RTTI == RTTI_BUILDING) {
+                BuildingTypeClass* building_type = static_cast<BuildingClass*>(tech)->Class;
                 TechnoClass* builder = tech->Who_Can_Build_Me(false, false);
                 if (builder) {
 
                     builder->Transmit_Message(RADIO_HELLO, tech);
-                    if (tech->Unlimbo(cell.As_Coord())) {
-                        if (tech->RTTI == RTTI_BUILDING) {
-                            if (static_cast<BuildingClass*>(tech)->Class->IsFirestormWall) {
-                                Map.Place_Firestorm_Wall(cell, This(), static_cast<BuildingClass*>(tech)->Class);
-                            } else if (static_cast<BuildingClass*>(tech)->Class->ToOverlay != nullptr && static_cast<BuildingClass*>(tech)->Class->ToOverlay->IsWall) {
-                                Map.Place_Wall(cell, This(), static_cast<BuildingClass*>(tech)->Class);
-                            }
+                    if (Passes_Building_Proximity_Check(*building_type, cell) && tech->Unlimbo(cell.As_Coord())) {
+                        if (building_type->IsFirestormWall) {
+                            Map.Place_Firestorm_Wall(cell, This(), building_type);
+                        } else if (building_type->ToOverlay != nullptr && building_type->ToOverlay->IsWall) {
+                            Map.Place_Wall(cell, This(), building_type);
                         }
                         factory->Completed();
                         tech->Transmit_Message(RADIO_COMPLETE, builder);

@@ -421,7 +421,17 @@ public:
      */
     int EliteSightRange;
 
-    /*
+    /**
+     *  Radius in cells to reshroud for enemies. Zero disables gap generation.
+     */
+    int GapRadiusInCells;
+
+    /**
+     *  Weapon to detonate when damage destroys this object.
+     */
+    const WeaponTypeClass* DeathWeapon;
+
+	/*
      *  The exact cash bounty reward given to an enemy for killing this techno
      */
     int BountyReward;

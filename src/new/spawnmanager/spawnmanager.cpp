@@ -27,6 +27,7 @@
 #include "tibsun_inline.h"
 #include "vinifera_globals.h"
 #include "vinifera_saveload.h"
+#include "voc.h"
 #include "weapontype.h"
 #include "weapontypeext.h"
 
@@ -323,13 +324,18 @@ void SpawnManagerClass::AI()
                 if (Status == SpawnManagerStatus::Cooldown)
                     continue;
 
-                /**
-                 *  No spawning during an Ion Storm.
-                 */
                 WeaponTypeClass* primary = Owner->PrimaryWeapon;
                 WeaponTypeClass* secondary = Owner->SecondaryWeapon;
-                bool ion_sensitive = (primary && Extension::Fetch(primary)->IsSpawner && primary->IsIonSensitive) ||
-                    (secondary && Extension::Fetch(secondary)->IsSpawner && secondary->IsIonSensitive);
+                const bool primary_spawns = primary && Extension::Fetch(primary)->IsSpawner;
+                const bool secondary_spawns = secondary && Extension::Fetch(secondary)->IsSpawner;
+                if (!primary_spawns && !secondary_spawns)
+                    continue;
+
+                /**
+                 *  No spawning during an Ion Storm with an ion-sensitive spawner weapon.
+                 */
+                const bool ion_sensitive = (primary_spawns && primary->IsIonSensitive) ||
+                    (secondary_spawns && secondary->IsIonSensitive);
                 if (ion_sensitive && IonStorm_Is_Active())
                     continue;
 
@@ -354,10 +360,12 @@ void SpawnManagerClass::AI()
                  */
                 SpawnTimer = SpawnRate;
 
+                const WeaponSlotType weapon_slot = primary_spawns ? WEAPON_SLOT_PRIMARY : WEAPON_SLOT_SECONDARY;
+                const WeaponTypeClass* weapon = primary_spawns ? primary : secondary;
+
                 /**
                  *  We can spawn 2 missiles using the burst logic.
                  */
-                const auto weapon = Owner->Get_Weapon(WEAPON_SLOT_PRIMARY)->Weapon;
                 if (control->IsSpawnedMissile && weapon->Burst > 1 && i < weapon->Burst)
                     Owner->BurstIndex = i;
                 else
@@ -367,8 +375,6 @@ void SpawnManagerClass::AI()
                  *  Update our status.
                  */
                 control->Status = SpawnControlStatus::Preparing;
-
-                WeaponSlotType weapon_slot = Extension::Fetch(Owner->Get_Weapon(WEAPON_SLOT_PRIMARY)->Weapon)->IsSpawner ? WEAPON_SLOT_PRIMARY : WEAPON_SLOT_SECONDARY;
 
                 /**
                  *  Apply SecondSpawnOffset if this is the second missile in a burst.
@@ -391,7 +397,10 @@ void SpawnManagerClass::AI()
                  *  Place the spawn in the world.
                  */
                 DirType dir = Owner->PrimaryFacing.Current();
-                spawnee->Unlimbo(spawn_coord, dir.Get_Dir());
+                const bool launched = spawnee->Unlimbo(spawn_coord, dir.Get_Dir());
+                if (launched && weapon->Sound.Count() > 0) {
+                    Static_Sound(weapon->Sound.Random_Pick(Scen->RandomNumber), Owner->Center_Coord());
+                }
 
                 const auto rocket = RocketTypeClass::From_AircraftType(SpawnType);
 

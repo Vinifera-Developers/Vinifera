@@ -55,6 +55,7 @@ class TechnoClassExtension : public RadioClassExtension,
         virtual Coord Fire_Coord(WeaponSlotType which, TPoint3D<int> offset = TPoint3D<int>(0, 0, 0)) const;
 
         void Put_Storage_Pointers();
+        void Fire_Death_Weapon();
 
         int Time_To_Build() const;
         bool Can_Opportunity_Fire() const;
@@ -62,6 +63,8 @@ class TechnoClassExtension : public RadioClassExtension,
 
         bool Iron_Curtain_Me(bool forced);
         int Get_Sight_Range() const;
+        void Draw_Radial_Indicators(const Coord* placement_center = nullptr) const;
+        void Gap_Generator_AI();
 
     private:
         const TechnoTypeClass *Techno_Type_Class() const;
@@ -123,4 +126,14 @@ class TechnoClassExtension : public RadioClassExtension,
          *  The countdown until the object's Iron Curtain effect fades away.
          */
         CDTimerClass<FrameTimerClass> IronCurtainTimer;
+
+        /**
+         *  Countdown until the next gap generator pulse.
+         */
+        CDTimerClass<FrameTimerClass> GapTimer;
+
+        /**
+         *  Prevent repeated death detonations during nested damage or death animations.
+         */
+        bool HasFiredDeathWeapon;
 };

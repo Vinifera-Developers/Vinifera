@@ -32,8 +32,11 @@
 #include "technotype.h"
 #include "tibsun_globals.h"
 #include "unittype.h"
+#include "weapontype.h"
 #include "vinifera_saveload.h"
 #include "vinifera_util.h"
+
+#include <algorithm>
 
 
 /**
@@ -112,7 +115,9 @@ TechnoTypeClassExtension::TechnoTypeClassExtension(const TechnoTypeClass *this_p
     ScrapExplosion(),
     VeteranSightRange(-1),
     EliteSightRange(-1),
-    BountyReward(-1),
+    GapRadiusInCells(0),
+    DeathWeapon(nullptr),
+	BountyReward(-1),
     ScaleByHouseBounty(false)
 {
 }
@@ -177,6 +182,7 @@ HRESULT TechnoTypeClassExtension::Load(IStream *pStm)
     VINIFERA_SWIZZLE_REQUEST_POINTER_REMAP(Spawns, "Spawns");
     VINIFERA_SWIZZLE_REQUEST_POINTER_REMAP(WakeAnim, "WakeAnim");
     VINIFERA_SWIZZLE_REQUEST_POINTER_REMAP(IdleWakeAnim, "IdleWakeAnim");
+    VINIFERA_SWIZZLE_REQUEST_POINTER_REMAP(DeathWeapon, "DeathWeapon");
 
     VINIFERA_SWIZZLE_REQUEST_POINTER_REMAP_LIST(BuiltAt, "BuiltAt");
     VINIFERA_SWIZZLE_REQUEST_POINTER_REMAP_LIST(ScrapExplosion, "ScrapExplosion");
@@ -281,7 +287,9 @@ void TechnoTypeClassExtension::Object_CRC(CRCEngine &crc) const
     crc(AbandonTargetEscortRange);
     crc(VeteranSightRange);
     crc(EliteSightRange);
-    crc(BountyReward);
+    crc(GapRadiusInCells);
+    crc(DeathWeapon ? DeathWeapon->Fetch_Heap_ID() : -1);
+	crc(BountyReward);
     crc(ScaleByHouseBounty);
 }
 
@@ -426,6 +434,8 @@ bool TechnoTypeClassExtension::Read_INI(CCINIClass &ini)
     EscortRange = ini.Get_Lepton(ini_name, "EscortRange", EscortRange);
     AbandonTargetEscortRange = ini.Get_Lepton(ini_name, "AbandonTargetEscortRange", AbandonTargetEscortRange);
 
+    DeathWeapon = TGet_Class(ini, ini_name, "DeathWeapon", DeathWeapon);
+
     ScrapExplosion = TGet_TypeList(ini, ini_name, "ScrapExplosion", ScrapExplosion);
 
     /**
@@ -437,6 +447,7 @@ bool TechnoTypeClassExtension::Read_INI(CCINIClass &ini)
 
     VeteranSightRange = ini.Get_Int(ini_name, "VeteranSight", VeteranSightRange);
     EliteSightRange = ini.Get_Int(ini_name, "EliteSight", EliteSightRange);
+    GapRadiusInCells = std::clamp(ini.Get_Int(ini_name, "GapRadiusInCells", GapRadiusInCells), 0, MAP_CELL_W + MAP_CELL_H);
 
     BountyReward = ini.Get_Int(ini_name, "BountyReward", BountyReward);
     ScaleByHouseBounty = ini.Get_Bool(ini_name, "ScaleByHouseBounty", ScaleByHouseBounty);

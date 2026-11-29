@@ -739,6 +739,7 @@ void TechnoClassExt::_Mission_AI()
         extension->SpawnManager->AI();
     }
 
+    extension->Gap_Generator_AI();
 
     /**
      *  Check if the unit has been promoted.
@@ -2450,6 +2451,19 @@ DEFINE_HOOK(0x0062C5D5, _TechnoClass_Draw_Health_Bars_Unit_Draw_Pos_Patch, 0)
     R->EAX(UIControls->UnitHealthBarDrawPos.Y);
 
     return 0x0062C5DF;
+}
+
+
+/**
+ *  Fire the death weapon on RESULT_DESTROYED, then resume the native death effects.
+ *
+ *  @author: Rampastring
+ */
+DEFINE_HOOK(0x006329C8, _TechnoClass_Take_Damage_Death_Weapon_Patch, 10)
+{
+    GET(TechnoClass*, this_ptr, ESI);
+    Extension::Fetch(this_ptr)->Fire_Death_Weapon();
+    return 0;
 }
 
 
