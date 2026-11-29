@@ -321,6 +321,8 @@ This page lists all the individual contributions to the project by their author.
   - Fix an exploit that allowed players to place buildings anywhere on the map.
   - Fix a campaign AI construction stall when an MCV deploys away from the the first Construction Yard base node cell.
   - Add `AllowHumanBuildingPlacement` to overlay types.
+  - A spawner weapon now plays the weapon's `Report` sound.
+  - A secondary-slot spawner weapon now uses its own burst settings instead of the unit's primary weapon's burst settings.
 - **secsome**:
   - Add support for up to 32767 waypoints to be used in scenarios.
 - **Starkku**:

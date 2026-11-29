@@ -63,6 +63,7 @@ New:
 - Add support for loading OwnerDraw (Options Menu) graphics from side-specific MIX files (by Rampastring)
 - Allow all houses to build over non-wall overlays with `Insignificant=yes` (by Rampastring, ported from CnCNet ts-patches)
 - Allow human players to build over non-wall overlays with `Insignificant=no` and `AllowHumanBuildingPlacement=yes` (by Rampastring)
+- A spawner weapon now plays the weapon's `Report` sound (by Rampastring)
 
 Fixes:
 - Fix a bug where taking a screenshot at very high resolutions (such as 8K and above) could fail with a memory allocation error, freeze the game for several seconds, or leave an empty PNG file in the Screenshots folder. The PNG is now encoded incrementally in small bands, keeping memory use constant at any resolution (by ZivDero)
@@ -89,6 +90,7 @@ Fixes:
 - Healing units in AI teams now assume Area Guard stance and escort team members in attack scripts (by JoyfulShush)
 - Fix an exploit that allowed players to place buildings anywhere on the map (by Rampastring)
 - Fix a campaign AI construction stall when an MCV deploys away from the the first Construction Yard base node cell (by Rampastring)
+- A secondary-slot spawner weapon now uses its own burst settings instead of the unit's primary weapon's burst settings (by Rampastring)
 
 :::
 
