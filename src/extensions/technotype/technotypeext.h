@@ -420,4 +420,9 @@ public:
      *  Falls back to VeteranSightRange when not provided.
      */
     int EliteSightRange;
+
+    /**
+     *  Weapon to detonate when damage destroys this object.
+     */
+    const WeaponTypeClass* DeathWeapon;
 };

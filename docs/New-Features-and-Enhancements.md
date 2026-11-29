@@ -703,6 +703,16 @@ Vanilla actions are always present implicitly, but their properties **can** be o
 
 ## Technos
 
+### DeathWeapon
+
+Set `DeathWeapon` on an infantry, vehicle, aircraft, or building type to detonate a weapon once when damage destroys it. The weapon detonates at the object's center, including its current altitude, and uses the dying object as the damage source. Its `Report` plays at the same position. The object's usual death effects, including `Explodes=yes`, still run.
+
+In `RULES.INI`:
+```ini
+[SOMETECHNO]
+DeathWeapon=SOMEWEAPON
+```
+
 ### Spawners
 
 - Vinifera ports the spawn manager, responsible for AircraftType missiles and aircraft carriers from Red Alert 2.

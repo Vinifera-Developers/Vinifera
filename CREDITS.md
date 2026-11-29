@@ -323,6 +323,7 @@ This page lists all the individual contributions to the project by their author.
   - Add `AllowHumanBuildingPlacement` to overlay types.
   - A spawner weapon now plays the weapon's `Report` sound.
   - A secondary-slot spawner weapon now uses its own burst settings instead of the unit's primary weapon's burst settings.
+  - Add `DeathWeapon` to TechnoTypes.
 - **secsome**:
   - Add support for up to 32767 waypoints to be used in scenarios.
 - **Starkku**:

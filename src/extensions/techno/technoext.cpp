@@ -13,6 +13,7 @@
 
 #include "anim.h"
 #include "buildingtype.h"
+#include "bullet.h"
 #include "debughandler.h"
 #include "ebolt.h"
 #include "extension.h"
@@ -35,6 +36,7 @@
 #include "unit.h"
 #include "vinifera_saveload.h"
 #include "voc.h"
+#include "weapontype.h"
 #include "wwcrc.h"
 
 #include <algorithm>
@@ -59,7 +61,8 @@ TechnoClassExtension::TechnoClassExtension(const TechnoClass *this_ptr) :
     BurstResetTimer(),
     LastVeterancy(RANK_NONE),
     IdleWakeAnim(nullptr),
-    IronCurtainTimer()
+    IronCurtainTimer(),
+    HasFiredDeathWeapon(false)
 {
     for (int i = 0; i < Tiberiums.Count(); i++)
     {
@@ -192,9 +195,48 @@ void TechnoClassExtension::Object_CRC(CRCEngine &crc) const
 {
     RadioClassExtension::Object_CRC(crc);
 
+    crc(HasFiredDeathWeapon);
+
     if (SpawnOwner) {
         crc(SpawnOwner->Fetch_Heap_ID());
     }
+}
+
+
+/**
+ *  Detonates the configured weapon at the center of a techno killed by damage.
+ *
+ *  @author: Rampastring
+ */
+void TechnoClassExtension::Fire_Death_Weapon()
+{
+    TechnoClass* techno = This();
+    if (HasFiredDeathWeapon || !techno->IsActive || techno->IsInLimbo || techno->Strength > 0) {
+        return;
+    }
+
+    const WeaponTypeClass* weapon = Techno_Type_Class_Ext()->DeathWeapon;
+    if (!weapon || !weapon->Bullet || !weapon->WarheadPtr) {
+        return;
+    }
+
+    // The blast can trigger nested deaths before this object's damage handling finishes.
+    HasFiredDeathWeapon = true;
+    const Coord coord = techno->Center_Coord();
+    BulletClass* bullet = BulletClass::Create_Bullet(weapon->Bullet, nullptr, techno,
+        weapon->Attack, weapon->WarheadPtr, weapon->MaxSpeed, weapon->ProjectileRange, weapon->IsBright);
+    if (!bullet) {
+        return;
+    }
+
+    if (weapon->Sound.Count() > 0) {
+        Static_Sound(weapon->Sound[Sim_Random_Pick(0, weapon->Sound.Count() - 1)], coord);
+    }
+
+    // Force the detonation to use this position, including the aircraft's altitude.
+    bullet->Set_Coord(coord);
+    bullet->Bullet_Explodes(true);
+    delete bullet;
 }
 
 
