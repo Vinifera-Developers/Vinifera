@@ -82,6 +82,11 @@ public:
     bool IsShowSuperWeaponTimers;
 
     /**
+     *  Show additional range indicators on selection and during building placement?
+     */
+    bool IsShowRangeIndicators;
+
+    /**
      *  Defines the strength of ice. Higher values make ice less likely
      *  to break from a shot.
      */

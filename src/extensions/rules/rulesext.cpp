@@ -70,6 +70,7 @@ RulesClassExtension::RulesClassExtension(const RulesClass* this_ptr) :
     IsMPPrePlacedConYards(false),
     IsBuildOffAlly(true),
     IsShowSuperWeaponTimers(true),
+    IsShowRangeIndicators(true),
     IceStrength(0),
     WeedPipIndex(1),
     MaxFreeRefineryDistanceBias(16),
@@ -263,6 +264,7 @@ void RulesClassExtension::Object_CRC(CRCEngine &crc) const
     crc(IsMPPrePlacedConYards);
     crc(IsBuildOffAlly);
     crc(IsShowSuperWeaponTimers);
+    crc(IsShowRangeIndicators);
     crc(IceStrength);
     crc(MaxFreeRefineryDistanceBias);
     crc(IsRecheckPrerequisites);
@@ -778,6 +780,7 @@ bool RulesClassExtension::AudioVisual(CCINIClass &ini)
     }
 
     IsShowSuperWeaponTimers = ini.Get_Bool(AUDIOVISUAL, "ShowSuperWeaponTimers", IsShowSuperWeaponTimers);
+    IsShowRangeIndicators = ini.Get_Bool(AUDIOVISUAL, "ShowRangeIndicators", IsShowRangeIndicators);
     WeedPipIndex = ini.Get_Int(AUDIOVISUAL, "WeedPipIndex", WeedPipIndex);
     MaxPips = ini.Get_IntList(AUDIOVISUAL, "MaxPips", MaxPips);
 
