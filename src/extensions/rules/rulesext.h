@@ -211,6 +211,11 @@ public:
     int BuildingFlameSpawnBlockFrames;
 
     /**
+     *  Delay in frames between gap generator pulses.
+     */
+    int GapRegenInterval;
+
+    /**
      *  List of buildings that enable the AI to use the Iron Curtain.
      */
     TypeList<BuildingTypeClass*> IronCurtains;
