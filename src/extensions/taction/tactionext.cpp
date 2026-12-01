@@ -24,6 +24,7 @@
 #include "object.h"
 #include "reinf.h"
 #include "rules.h"
+#include "rulesext.h"
 #include "scenario.h"
 #include "scenarioext.h"
 #include "session.h"
@@ -1953,7 +1954,15 @@ bool TActionClassExtension::Do_ADJUST_CASH_BOUNTY(HouseClass* house, ObjectClass
     
     int value = This()->Data.Value;
     VariableOperation operation = static_cast<VariableOperation>(This()->TriggerRect.X);
-    int current_bounty_reward = std::max(0.0f, house_class_ext->CashBountyReward * 100);
+
+    float bounty_reward = house_class_ext->CashBountyReward;
+
+    // if the house has no bounty assigned, use the general bounty instead as a fallback
+    if (bounty_reward < 0) {
+        bounty_reward = RuleExtension->CashBounty;
+    }
+
+    int current_bounty_reward = std::max(0.0f, bounty_reward  * 100);
 
     int result = Operate(current_bounty_reward, value, operation);
 

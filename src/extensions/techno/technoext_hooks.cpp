@@ -185,7 +185,13 @@ int TechnoClassExt::Get_Cash_Bounty(HouseClass* source_house)
             return techno_class_ext->BountyReward;
         }
 
-        return techno_class_ext->BountyReward * std::max(0.0f, house_ext->CashBountyReward);
+        // if the house doesn't have a bounty, use the general rule's bounty instead
+        float house_bounty = house_ext->CashBountyReward;
+        if (house_bounty < 0) {
+            house_bounty = RuleExtension->CashBounty;
+        }
+
+        return techno_class_ext->BountyReward * std::max(0.0f, house_bounty);
     }
 
     // otherwise, if house has a cash bounty percentage set, use it.
@@ -1465,20 +1471,22 @@ void TechnoClassExt::_Record_The_Kill(TechnoClass* source)
         source->House->PointTotal += points; 
     }
 
-    if (source) {
+    if (source) {        
+        HouseClass* house = source->House;        
+
+        int cash_bounty = Get_Cash_Bounty(house);
+
         // If the house is not the player's house but it is controlled by the player,
-        // then assign the bounty logic to the player's house instead
-        HouseClass* house = source->House;
+        // then grant the bounty to the player's house instead
         if (house != PlayerPtr && house->Is_Player_Control()) {
             house = PlayerPtr;
         }
 
-        int cash_bounty = Get_Cash_Bounty(house);
         if (cash_bounty > 0) {
             if (Extension::Fetch(House->Class)->IsNegativeBounty) {
                 house->Spend_Money(cash_bounty);
             } else {
-                house->Refund_Money(cash_bounty);            
+                house->Refund_Money(cash_bounty);
             }
         }
     }
