@@ -12,16 +12,21 @@
 #include "technoext.h"
 
 #include "anim.h"
+#include "building.h"
 #include "buildingtype.h"
+#include "bullet.h"
 #include "debughandler.h"
+#include "dsurface.h"
 #include "ebolt.h"
 #include "extension.h"
 #include "extension_globals.h"
 #include "house.h"
 #include "houseext.h"
+#include "mouse.h"
 #include "rules.h"
 #include "rulesext.h"
 #include "saveload.h"
+#include "session.h"
 #include "spawnmanager.h"
 #include "storageext.h"
 #include "tactical.h"
@@ -33,11 +38,14 @@
 #include "tibsun_globals.h"
 #include "tibsun_inline.h"
 #include "unit.h"
+#include "vinifera_globals.h"
 #include "vinifera_saveload.h"
 #include "voc.h"
+#include "weapontype.h"
 #include "wwcrc.h"
 
 #include <algorithm>
+#include <cmath>
 
 
 /**
@@ -59,7 +67,9 @@ TechnoClassExtension::TechnoClassExtension(const TechnoClass *this_ptr) :
     BurstResetTimer(),
     LastVeterancy(RANK_NONE),
     IdleWakeAnim(nullptr),
-    IronCurtainTimer()
+    IronCurtainTimer(),
+    GapTimer(),
+    HasFiredDeathWeapon(false)
 {
     for (int i = 0; i < Tiberiums.Count(); i++)
     {
@@ -87,7 +97,8 @@ TechnoClassExtension::TechnoClassExtension(const NoInitClass &noinit) :
     Vinifera::Detach::Listener<TechnoClass>(noinit),
     Vinifera::Detach::Listener<AnimClass>(noinit),
     Storage(noinit),
-    BurstResetTimer(noinit)
+    BurstResetTimer(noinit),
+    GapTimer(noinit)
 {
 }
 
@@ -192,9 +203,49 @@ void TechnoClassExtension::Object_CRC(CRCEngine &crc) const
 {
     RadioClassExtension::Object_CRC(crc);
 
+    crc(GapTimer.Value());
+    crc(HasFiredDeathWeapon);
+
     if (SpawnOwner) {
         crc(SpawnOwner->Fetch_Heap_ID());
     }
+}
+
+
+/**
+ *  Detonates the configured weapon at the center of a techno killed by damage.
+ *
+ *  @author: Rampastring
+ */
+void TechnoClassExtension::Fire_Death_Weapon()
+{
+    TechnoClass* techno = This();
+    if (HasFiredDeathWeapon || !techno->IsActive || techno->IsInLimbo || techno->Strength > 0) {
+        return;
+    }
+
+    const WeaponTypeClass* weapon = Techno_Type_Class_Ext()->DeathWeapon;
+    if (!weapon || !weapon->Bullet || !weapon->WarheadPtr) {
+        return;
+    }
+
+    // The blast can trigger nested deaths before this object's damage handling finishes.
+    HasFiredDeathWeapon = true;
+    const Coord coord = techno->Center_Coord();
+    BulletClass* bullet = BulletClass::Create_Bullet(weapon->Bullet, nullptr, techno,
+        weapon->Attack, weapon->WarheadPtr, weapon->MaxSpeed, weapon->ProjectileRange, weapon->IsBright);
+    if (!bullet) {
+        return;
+    }
+
+    if (weapon->Sound.Count() > 0) {
+        Static_Sound(weapon->Sound[Sim_Random_Pick(0, weapon->Sound.Count() - 1)], coord);
+    }
+
+    // Force the detonation to use this position, including the aircraft's altitude.
+    bullet->Set_Coord(coord);
+    bullet->Bullet_Explodes(true);
+    delete bullet;
 }
 
 
@@ -446,6 +497,245 @@ int TechnoClassExtension::Get_Sight_Range() const
     }
 
     return sight_range;
+}
+
+
+/**
+ *  Replicates the game's range calculation for cloak/gap projection.
+ *
+ *  @author: Rampastring
+ */
+static int Radial_Cell_Radius_To_Pixels(int cells)
+{
+    // Calculate in double precision because squaring large gap radii in leptons can overflow an int.
+    const double leptons = double(cells) * CELL_LEPTON_W + CELL_LEPTON_W / 2;
+    const double xspan = std::sqrt(leptons * leptons * (16.0 / 17.0));
+    const double yspan = xspan * 0.25;
+    return int(std::sqrt(0.25 * (4.0 * yspan * yspan + xspan * xspan)) * 0.265625 - 34.0);
+}
+
+
+/**
+ *  Draw an ellipse with optional rotating spokes using the original game's indicator style.
+ *  The radius is the horizontal screen radius, in pixels.
+ *
+ *  @author: Rampastring 
+ */
+static void Draw_Radial_Indicator(const Coord& coord, int radius, const RGBClass& color, bool draw_scanline)
+{
+    if (radius <= 1) {
+        return;
+    }
+
+    Point2D center;
+    TacticalMap->Coord_To_Pixel(coord, center);
+    center += TacticalRect.TopLeft;
+    const Rect bounds(center - Point2D(radius, radius / 2), 2 * radius, radius);
+    if (!Intersect(bounds, TacticalRect).Is_Valid()) {
+        return;
+    }
+
+    LogicalSurface->Draw_Ellipse(center, radius, radius / 2, TacticalRect,
+        DSurface::Build_Hicolor_Pixel(color.Get_Red(), color.Get_Green(), color.Get_Blue()));
+
+    if (!draw_scanline) {
+        return;
+    }
+
+    static const float transparencies[] = { 0.05f, 0.2f, 0.4f, 1.0f };
+    const double radius_x = radius;
+    const double radius_y = radius / 2;
+    for (int i = 0; i < 4; ++i) {
+        const double angle = (double(Frame) + i) * 0.005;
+        const double dx = std::cos(angle);
+        const double dy = -std::sin(angle);
+        const double length = 1.0 / std::sqrt(dx * dx / (radius_x * radius_x) + dy * dy / (radius_y * radius_y));
+        const Point2D end = center + Point2D(int(dx * length), int(dy * length));
+
+        // This virtual entry is TS's depth-antialiased line renderer.
+        LogicalSurface->Draw_Line_entry_3C(TacticalRect, center - TacticalRect.TopLeft,
+            end - TacticalRect.TopLeft, color, -500, -500, false, false, true, false, transparencies[i]);
+    }
+}
+
+
+/**
+ *  Draws a radial indicator. Used for selected, player-owned technos or a pending building at
+ *  its placement center. Placement previews omit scanlines.
+ *  Gap and CloakRadiusInCells ranges opt in with HasRadialIndicator; armed buildings
+ *  show their primary weapon range in their owner's remap color when placed
+ *  or selected alone.
+ */
+void TechnoClassExtension::Draw_Radial_Indicators(const Coord* placement_center) const
+{
+    const auto techno = This_Const();
+    if (!PlayerPtr || techno->House != PlayerPtr || (!placement_center && !techno->IsSelected)) {
+        return;
+    }
+
+    const auto building = techno->RTTI == RTTI_BUILDING ? static_cast<const BuildingClass*>(techno) : nullptr;
+    const bool native_indicator = building && (building->Class->IsCloakGenerator || building->Class->IsSensorArray);
+    const Coord center = placement_center ? *placement_center : techno->Center_Coord();
+
+    int cells = Techno_Type_Class_Ext()->GapRadiusInCells;
+    // Use the standalone radius only when there is no gap or native indicator.
+    // This also avoids an extra circle from the default CloakRadiusInCells=20.
+    if (cells <= 0 && building && !native_indicator) {
+        if (placement_center || building->IsOn) {
+            cells = building->Class->CloakRadiusInCells;
+        }
+    }
+    if (cells > 0 && techno->TClass->IsHasRadialIndicator) {
+        Draw_Radial_Indicator(center, Radial_Cell_Radius_To_Pixels(cells),
+            RGBClass(techno->TClass->RadialColor), placement_center == nullptr);
+    }
+
+    if (building)
+    {
+        // Only show weapon ranges for a single selection, but always preview
+        // the pending building's range while placing it.
+        if (placement_center || CurrentObjects.Count() == 1)
+        {
+            // The virtual lookup includes weapons supplied by building upgrades
+            // and returns zero when the primary slot has no weapon.
+            int range = techno->Weapon_Range(WEAPON_SLOT_PRIMARY);
+
+            // If the techno's guard range is lower than its weapon range, use guard range instead.
+            if (range > techno->TClass->ThreatRange && techno->TClass->ThreatRange > 0) {
+                range = techno->TClass->ThreatRange;
+            }
+
+            if (range > 0) {
+                // Project a world-space circle through TS's isometric transform.
+                // Keep the range in leptons to preserve fractional-cell ranges.
+                const int radius = int(double(range) * CELL_PIXEL_W / (std::sqrt(2.0) * CELL_LEPTON_W));
+                Draw_Radial_Indicator(center, radius, techno->House->RemapColorRGB, false);
+            }
+        }
+
+        // Native cloak/sensor selection indicators are drawn by the engine.
+        // Their placement preview can coexist with a gap radius.
+        const auto type = building->Class;
+        if (placement_center && native_indicator && type->IsHasRadialIndicator && type->CloakRadiusInCells > 0)
+        {
+            Draw_Radial_Indicator(center, Radial_Cell_Radius_To_Pixels(type->CloakRadiusInCells), RGBClass(type->RadialColor), false);
+        }
+    }
+}
+
+
+/**
+ *  Shroud cells use the same height projection as MapClass::Sight_From.
+ */
+static Cell Gap_Shroud_Cell(Coord coord)
+{
+    const int offset = Tactical::Z_Lepton_To_Pixel(coord.Z) / -CELL_PIXEL_W;
+    coord.X += offset * CELL_LEPTON_W;
+    coord.Y += offset * CELL_LEPTON_H;
+    return coord.As_Cell();
+}
+
+
+/**
+ *  Per-frame update function for the gap generator logic. Performs a reshroud for enemies,
+ *  then restores sight for enemy objects that overlap with the gap radius.
+ *
+ *  @author: Rampastring
+ */
+void TechnoClassExtension::Gap_Generator_AI()
+{
+    const auto techno = This();
+    const int radius = Techno_Type_Class_Ext()->GapRadiusInCells;
+    if (radius <= 0) {
+        return;
+    }
+
+    if (!techno->IsActive || techno->IsInLimbo || !techno->IsLocked ||
+        techno->Strength <= 0 || techno->IsSinking || techno->EMPFramesRemaining > 0 ||
+        (techno->RTTI == RTTI_UNIT && static_cast<UnitClass*>(techno)->DeathCounter >= 0)) {
+        GapTimer = 0;
+        return;
+    }
+
+    if (techno->RTTI == RTTI_BUILDING) {
+        const auto building = static_cast<BuildingClass*>(techno);
+        if (building->CurrentMission == MISSION_CONSTRUCTION ||
+            building->CurrentMission == MISSION_DECONSTRUCTION ||
+            !building->Is_Powered_On() ||
+            (building->Class->IsPowered && building->House->Power_Fraction() < 1.0f)) {
+            GapTimer = 0;
+            return;
+        }
+    }
+
+    if (!GapTimer.Expired()) {
+        return;
+    }
+    GapTimer = RuleExtension->GapRegenInterval;
+
+    // Each client maintains the shroud for its local player.
+    if (!PlayerPtr || techno->House->Is_Ally(PlayerPtr) ||
+        Extension::Fetch(PlayerPtr)->IsObserver || Session.ObiWan ||
+        Debug_Unshroud || Vinifera_Developer_Unshroud) {
+        return;
+    }
+
+    const Cell center = Gap_Shroud_Cell(techno->Center_Coord());
+    if (!Map.In_Radar(center)) {
+        return;
+    }
+
+    const int min_x = std::max(0, center.X - radius);
+    const int max_x = std::min(MAP_CELL_W - 1, center.X + radius);
+    const int min_y = std::max(0, center.Y - radius);
+    const int max_y = std::min(MAP_CELL_H - 1, center.Y + radius);
+    for (int y = min_y; y <= max_y; ++y) {
+        for (int x = min_x; x <= max_x; ++x) {
+            const int dx = x - center.X;
+            const int dy = y - center.Y;
+            Cell cell(x, y);
+            if (dx * dx + dy * dy <= radius * radius && Map.In_Radar(cell)) {
+                Map.Shroud_Cell(cell);
+            }
+        }
+    }
+
+    // Include flying units and shared sight. Look/Sight_From decide which
+    // houses can reveal this player's map (including allies and limpet sight).
+    for (int index = 0; index < Technos.Count(); ++index) {
+        const auto observer = Technos[index];
+        if (!observer->IsActive || observer->IsInLimbo || !observer->IsLocked ||
+            observer->Strength <= 0 || techno->House->Is_Ally(observer->House)) {
+            continue;
+        }
+
+        // Look refreshes SightIncrease, which participates in the techno CRC.
+        // Use the current height bonus for the range check and restore the
+        // synchronized value after the local reveal pass.
+        const auto previous_sight_increase = observer->SightIncrease;
+        observer->SightIncrease = 10 * (observer->Get_Coord().Z / Rule->LeptonsPerSightIncrease);
+        const int sight = Extension::Fetch(observer)->Get_Sight_Range();
+        observer->SightIncrease = previous_sight_increase;
+        if (sight <= 0) {
+            continue;
+        }
+
+        const Cell observer_cell = Gap_Shroud_Cell(observer->PositionCoord);
+        const double dx = observer_cell.X - center.X;
+        const double dy = observer_cell.Y - center.Y;
+        // Shroud_Cell also changes visibility on adjacent cells.
+        const double range = double(radius) + sight + 2;
+        if (dx * dx + dy * dy <= range * range) {
+            observer->Look();
+            observer->SightIncrease = previous_sight_increase;
+        }
+    }
+
+    // Shroud_Cell updates tactical visibility without invalidating radar pixels.
+    if (Map.RadarSurface) {
+        Map.Total_Radar_Refresh();
+    }
+    Map.Flag_To_Redraw(GS_REDRAW_TACTICAL);
 }
 
 

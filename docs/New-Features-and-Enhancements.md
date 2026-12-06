@@ -240,7 +240,7 @@ In `UI.INI`:
 [LoadingScreens]
 0=0,LOAD400C,640,400
 1=0,LOAD400D,640,400
-2=0,LOAD600C,800,600,546,233,711,227
+2=0,LOAD600C,800,600,546,239,711,233
 3=1,LOAD400A,640,400
 4=1,LOAD400B,640,400
 ```
@@ -339,6 +339,23 @@ When an infantry with `Mechanic=yes` and `OmniHealer=yes` is selected and the mo
 ```
 
 ## Overlays
+
+### Building placement over overlays
+
+Ordinary overlays block construction by default. Set these keys on a non-wall overlay type in `RULES.INI` to choose who can build over it. Both default to `no`.
+
+| `Insignificant` | `AllowHumanBuildingPlacement` | Who can build over the overlay |
+| --------------- | ----------------------------- | ------------------------------ |
+| `no`            | `no`                          | Neither humans nor AI          |
+| `yes`           | Either                        | Humans and AI                  |
+| `no`            | `yes`                         | Humans only                    |
+
+The usual terrain, occupancy, and adjacency rules still apply. Walls retain their special placement rules for gates and towers.
+
+```ini
+[SOMEOVERLAY]
+AllowHumanBuildingPlacement=yes
+```
 
 ### WaterTunnel
 
@@ -685,6 +702,46 @@ Vanilla actions are always present implicitly, but their properties **can** be o
    :::
 
 ## Technos
+
+### Gap Generators
+
+Set `GapRadiusInCells` a TechnoType to periodically cover a circular area with shroud for enemy players. The radius defaults to zero. The generator's owner, allies, and observers keep their view, as well as enemies within the gap radius.
+
+EMP disables the gap generator. A building also stops generating shroud during construction, while selling, or when switched off. A building with `Powered=yes` requires sufficient house power. Cells already shrouded stay that way until explored again.
+
+In `RULES.INI`, `GapRegenInterval` sets the time between pulses in minutes of game time. The default is 0.1 minutes (90 frames, or six game seconds).
+
+```ini
+[General]
+GapRegenInterval=0.1
+
+[SOMEBUILDING]
+GapRadiusInCells=10
+Powered=yes
+```
+
+### Range Indicators
+
+Selecting one of your armed buildings shows its primary weapon range in your house color. If the building's `GuardRange` is lower than its weapon range, the `GuardRange` is displayed instead. The range indicator also appears when placing down armed buildings.
+
+With `HasRadialIndicator=yes`, a selected gap generator shows its `GapRadiusInCells` in `RadialColor`. Vanilla stealth generator and sensor array range indicators retain their functionality, and also display their range during placement.
+
+Range indicators are enabled by default. To disable them, excluding the game's original stealth generator and sensor array selection rings, set the following in `RULES.INI`:
+
+```ini
+[AudioVisual]
+ShowRangeIndicators=no
+```
+
+### DeathWeapon
+
+Set `DeathWeapon` on an infantry, vehicle, aircraft, or building type to detonate a weapon once when damage destroys it. The weapon detonates at the object's center, including its current altitude, and uses the dying object as the damage source. Its `Report` plays at the same position. The object's usual death effects, including `Explodes=yes`, still run.
+
+In `RULES.INI`:
+```ini
+[SOMETECHNO]
+DeathWeapon=SOMEWEAPON
+```
 
 ### Spawners
 

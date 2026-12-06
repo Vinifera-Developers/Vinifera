@@ -60,6 +60,25 @@ public:
 
 
 /**
+ *  Allow some overlays to be built on top of. The engine has
+ *  already handled wall towers, gates and laser fences at this point.
+ *
+ *  @author: Rampastring
+ */
+DEFINE_HOOK(0x004525A2, _CellClass_Is_Clear_To_Build_Overlay_Patch, 5)
+{
+    GET(const CellClass*, cell, EDI);
+    GET_STACK(const HouseClass*, house, 0x24);
+
+    const auto overlay = OverlayTypes[cell->Overlay];
+    if ((Debug_Map && !overlay->IsWall) || Extension::Fetch(overlay)->Allows_Building_Placement(house)) {
+        return 0x004525C8;
+    }
+    return 0x004522FB;
+}
+
+
+/**
  *  Re-implementation of CellClass::Can_Tiberium_Germinate.
  *
  *  @author: ZivDero

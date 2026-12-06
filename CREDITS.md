@@ -2,6 +2,8 @@
 
 This page lists all the individual contributions to the project by their author.
 
+- **11EJDE11**:
+  - Fix a multiplayer desync caused by drawing aircraft shadows.
 - **AlexB**:
   - Make OverlayTypes 27 to 38 (fourth Tiberium images) passable by infantry.
   - Fix a crash when a Jumpjet infantry is flying or trying to take off just when an Ion Storm starts.
@@ -319,6 +321,16 @@ This page lists all the individual contributions to the project by their author.
   - Fix a bug where AITrigger team creation happened for human players in multiplayer if enabled through a trigger, leading to desyncs due to team recruitment depending on local unit control group state.
   - Fix a bug where the game could go out of sync when a rocket was spawned.
   - Fix a bug where rockets could be invincible to anti-air weapons.
+  - Fix an exploit that allowed players to place buildings anywhere on the map.
+  - Fix a campaign AI construction stall when an MCV deploys away from the the first Construction Yard base node cell.
+  - Add `AllowHumanBuildingPlacement` to overlay types.
+  - A spawner weapon now plays the weapon's `Report` sound.
+  - A secondary-slot spawner weapon now uses its own burst settings instead of the unit's primary weapon's burst settings.
+  - Add `DeathWeapon` to TechnoTypes.
+  - Port gap generator logic from Red Alert 1.
+  - Armed building weapon, stealth generator, sensor array, and gap generator ranges are now displayed during building placement and when a building is selected.
+  - Fix a multiplayer desync caused by drawing aircraft shadows.
+  - Fix loading screen progress bar alignment.
 - **secsome**:
   - Add support for up to 32767 waypoints to be used in scenarios.
 - **Starkku**:

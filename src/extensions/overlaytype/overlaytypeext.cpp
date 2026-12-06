@@ -13,7 +13,9 @@
 
 #include "ccini.h"
 #include "extension.h"
+#include "house.h"
 #include "overlaytype.h"
+#include "wwcrc.h"
 
 
 /**
@@ -23,7 +25,8 @@
  */
 OverlayTypeClassExtension::OverlayTypeClassExtension(const OverlayTypeClass *this_ptr) :
     ObjectTypeClassExtension(this_ptr),
-    IsWaterTunnel(false)
+    IsWaterTunnel(false),
+    AllowHumanBuildingPlacement(false)
 {
     OverlayTypeExtensions.Add(this);
 }
@@ -122,6 +125,7 @@ int OverlayTypeClassExtension::Get_Object_Size() const
  */
 void OverlayTypeClassExtension::Object_CRC(CRCEngine &crc) const
 {
+    crc(AllowHumanBuildingPlacement);
 }
 
 
@@ -143,6 +147,7 @@ bool OverlayTypeClassExtension::Read_INI(CCINIClass &ini)
     }
 
     IsWaterTunnel = ini.Get_Bool(ini_name, "WaterTunnel", IsWaterTunnel);
+    AllowHumanBuildingPlacement = ini.Get_Bool(ini_name, "AllowHumanBuildingPlacement", AllowHumanBuildingPlacement);
 
     /**
      *  ObjectTypeClass::Read_INI attempts to preload the image from a MIX file.
@@ -157,4 +162,28 @@ bool OverlayTypeClassExtension::Read_INI(CCINIClass &ini)
     IsInitialized = true;
     
     return true;
+}
+
+
+/**
+ *  Checks whether a specific house can place buildings on top of this overlay.
+ *
+ *  @author: Rampastring
+ */
+bool OverlayTypeClassExtension::Allows_Building_Placement(const HouseClass* house) const
+{
+    if (This_Const()->IsWall) {
+        return false;
+    }
+
+    // Ports over ts-patches logic of Insignificant=yes overlays allowing placement on top of them.
+    if (This_Const()->IsInsignificant) {
+        return true;
+    }
+
+    if (AllowHumanBuildingPlacement) {
+        return house && house->Is_Human_Player();
+    }
+
+    return false;
 }

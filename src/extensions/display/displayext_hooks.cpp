@@ -13,17 +13,15 @@
 
 #include "actiontype.h"
 #include "building.h"
-#include "buildingtypeext.h"
 #include "cell.h"
 #include "display.h"
 #include "extension.h"
 #include "hooker.h"
 #include "house.h"
+#include "houseext.h"
 #include "iomap.h"
 #include "layer.h"
 #include "rules.h"
-#include "session.h"
-#include "sessionext.h"
 #include "syringe.h"
 #include "tactical.h"
 #include "techno.h"
@@ -244,38 +242,9 @@ DEFINE_HOOK(0x004762E4, _DisplayClass_Passes_Proximity_Passes_Check_Patch, 0)
     GET_STACK(HousesType, house, 0x38);
     REF_STACK(bool, passes, 0x3C);
 
-    HouseClass* hptr = Houses[house];
-
-    /**
-     *  Stolen bytes/code.
-     * 
-     *  Ensure the building is considered eligible for adjacency checks.
-     */
-    if (base->House->HeapID == house && base->Class->IsBase) {
+    if (Extension::Fetch(Houses[house])->Can_Build_Off(*base)) {
         passes = true;
     }
-
-    /**
-     *  If the build-off-ally option is enabled, ensure the building is
-     *  owned by an ally house and is eligible for adjacent building before
-     *  passing the check.
-     * 
-     *  #NOTE: This feature is only available for multiplayer games.
-     */
-    if (Session.Type != GAME_NORMAL) {
-        if (SessionExtension && SessionExtension->ExtOptions.IsBuildOffAlly) {
-
-            if (base->House != hptr && base->House->Is_Ally(hptr)) {
-
-                BuildingTypeClassExtension* buildingtypeext = Extension::Fetch(base->Class);
-                if (buildingtypeext->IsEligibleForAllyBuilding) {
-                    passes = true;
-                }
-            }
-        }
-    }
-
-continue_scan:
     return 0x00476308;
 }
 

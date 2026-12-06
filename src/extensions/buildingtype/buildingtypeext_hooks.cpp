@@ -16,9 +16,11 @@
 #include "buildingtypeext.h"
 #include "buildingtypeext_init.h"
 #include "bullettype.h"
+#include "cell.h"
 #include "debughandler.h"
 #include "extension.h"
 #include "hooker.h"
+#include "overlaytypeext.h"
 #include "rules.h"
 #include "syringe.h"
 #include "tibsun_globals.h"
@@ -41,6 +43,26 @@ public:
     int _Cost_Of(HouseClass * house);
     static void _Fetch_Z_Data();
 };
+
+
+/**
+ *  Flush any AI-controlled units sitting on buildable overlays.
+ *
+ *  @author: Rampastring
+ */
+DEFINE_HOOK(0x004401B9, _BuildingTypeClass_Flush_For_Placement_Buildable_Overlay, 6)
+{
+    GET(const CellClass*, cell, EAX);
+    GET_STACK(const HouseClass*, house, 0x2C);
+
+    const OverlayType overlay = cell->Overlay;
+    if (overlay == OVERLAY_NONE || Extension::Fetch(OverlayTypes[overlay])->Allows_Building_Placement(house)) {
+        return 0x004401DC;
+    }
+
+    R->ECX(overlay);
+    return 0x004401C1; // Check the wall tower exception.
+}
 
 
 /**
