@@ -98,6 +98,7 @@ Vanilla fixes:
 - Fix an exploit that allowed players to place buildings anywhere on the map (by Rampastring)
 - Fix a campaign AI construction stall when an MCV deploys away from the the first Construction Yard base node cell (by Rampastring)
 - Fix a multiplayer desync caused by drawing aircraft shadows (by Rampastring, 11EJDE11)
+- Add the cash bounty mechanism, allowing houses to gain money from killing enemy units and structures (by JoyfulShush)
 
 :::
 
