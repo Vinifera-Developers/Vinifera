@@ -156,7 +156,7 @@ static bool Is_Unit_Dying(TechnoClassExt* this_ptr)
  *  A house that is not allowed to earn a bounty can't earn anything, regardless of what was killed.
  *  Bounties have linear rules to be awarded: direct techno rewards come first, then house specific bounty percentages, 
  *  then global scales percentages.
- *  The bounty earned is typically a percentage of the killed unit's raw cost, excluding any difficulty modifications.
+ *  The bounty earned is typically a percentage of the killed unit's raw cost, excluding any difficulty modifiers.
  *
  * @author: JoyfulShush
  */
