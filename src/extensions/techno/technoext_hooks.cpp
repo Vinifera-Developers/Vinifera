@@ -1478,7 +1478,7 @@ void TechnoClassExt::_Record_The_Kill(TechnoClass* source)
 
         // If the house is not the player's house but it is controlled by the player,
         // then grant the bounty to the player's house instead
-        if (house != PlayerPtr && house->Is_Player_Control()) {
+        if (Session.Type == GAME_NORMAL && house != PlayerPtr && house->Is_Player_Control()) {
             house = PlayerPtr;
         }
 

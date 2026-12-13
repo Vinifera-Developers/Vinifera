@@ -2200,12 +2200,14 @@ CashBounty=0% 			  ; float, all houses will earn this percentage of the enemy un
 - Per-house overrides can be added as well to allow different houses to benefit from different bounties amounts.
 - Houses can be specified whether they are eligible to earn a bounty by any means.
 - A new trigger action also allows mappers to adjust per-house bounty amounts on the fly.
+- A house may have negative bounty logic associated with it, causing attackers destroying objects from this hosue to lose credits instead of earning them when bounties are calculated.
 
 in `RULES.ini`:
 ```ini
 [SOMEHOUSE]
-CashBountyReward=-1 	  ; float, when 0 or a positive value, overrides the global cash bounty reward for this house.
+CashBountyReward=-1 	  ; float, when non-negative, overrides the global cash bounty reward for this house.
 CanEarnBounty=yes 		  ; boolean, whether this house can earn a bounty.
+NegativeBounty=no		  ; boolean, whether attackers killing objects from this house causes them to lose credits rather than earning them
 ```
 
 - Specific technos can be configured to grant a specific bounty that overrides their cost. They will grant that amount when killed.
@@ -2214,6 +2216,6 @@ CanEarnBounty=yes 		  ; boolean, whether this house can earn a bounty.
 in `RULES.ini`:
 ```ini
 [SOMETECHNO]
-BountyReward=-1 		  ; integer, when 0 or a positive value, uses this value as the bounty reward instead of its cost.
+BountyReward=-1 		  ; integer, when non-negative, uses this value as the bounty reward instead of its cost.
 ScaleByHouseBounty=no     ; boolean, whether the bounty should scale based on the house's bounty reward percentage.
 ```
